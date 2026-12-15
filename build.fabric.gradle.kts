@@ -1,0 +1,108 @@
+plugins {
+    // This plugin applies the correct loom variant based on the Minecraft version
+    id("dev.kikugie.loom-back-compat")
+}
+
+// Shared build configuration
+extra["getProperty"] = { key: String -> sc.properties.getOrNull(key) }
+extra["minecraftVersion"] = sc.current.version
+extra["modLoader"] = sc.current.project.substringAfter('-')
+
+val minimumLoader = sc.properties["deps.fabric_loader"]
+apply(from = rootProject.file("gradle/common.gradle.kts"))
+@Suppress("UNCHECKED_CAST")
+val features = extra["features"] as Map<String, Boolean>
+fun enabledFeature(name: String) = features.getValue(name)
+
+val apiModules = requireNotNull(sc.properties.rawOrNull("features", "fabric_api_modules")).asList()
+    .map { it.toString() }
+require(apiModules.distinct().size == apiModules.size && apiModules.all { it.matches(Regex("[a-z][a-z0-9_-]+")) }) {
+    "features.fabric_api_modules must contain unique Fabric module IDs: $apiModules"
+}
+
+// See examples/dependencies.md for dependency declarations.
+
+val moduleVersions = apiModules.associateWith {
+    fabricApi.module(it, sc.properties["deps.fabric_api"])
+}
+
+dependencies {
+    minecraft("com.mojang:minecraft:${sc.current.version}")
+    // Applies Mojang Mappings on obfuscated versions
+    loomx.applyMojangMappings()
+
+    // Use `mod{dependency type}` even on 26.1+ - loom-back-compat converts them
+    modImplementation("net.fabricmc:fabric-loader:${minimumLoader}")
+    moduleVersions.values.forEach { modImplementation(it) }
+}
+
+loom {
+    fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json") // Useful for interface injection
+    if (enabledFeature("class_tweaker")) accessWidenerPath = sc.process(
+        rootProject.file("src/main/resources/${sc.properties["mod.id"]}.ct"),
+        "build/processed.ct"
+    )
+
+    decompilerOptions.named("vineflower") {
+        options.put("mark-corresponding-synthetics", "1") // Adds names to lambdas - useful for mixins
+    }
+
+    runConfigs.all {
+        preferGradleTask = true
+        generateRunConfig = true
+        runDirectory = rootProject.file("run/${sc.current.project}/${name}")
+        jvmArguments.add("-Dmixin.debug.export=true")
+    }
+}
+
+
+tasks {
+    processResources {
+        @Suppress("UNCHECKED_CAST")
+        val props = (project.extra["modMetadata"] as Map<String, String>) + mapOf(
+            "loader" to minimumLoader
+        )
+        val omit = buildSet {
+            if (!enabledFeature("icon")) add("icon")
+            if (!enabledFeature("fabric_entrypoint")) add("entrypoints")
+            if (!enabledFeature("mixins")) add("mixins")
+            if (!enabledFeature("class_tweaker")) add("accessWidener")
+        }
+        val moduleFields = moduleVersions.entries.joinToString("") { (id, dependency) ->
+            ",\n    \"$id\": \">=${requireNotNull(dependency.version)}\""
+        }
+        inputs.properties(props)
+        inputs.property("moduleFields", moduleFields)
+        filesMatching("fabric.mod.json") {
+            expand(props)
+            filter { line: String ->
+                val key = line.trim().substringBefore(':').trim('"')
+                when (key) {
+                    in omit -> null
+                    "minecraft" -> line + moduleFields
+                    else -> line
+                }
+            }
+        }
+
+        exclude(
+            "META-INF/neoforge.mods.toml",
+            "META-INF/forge.mods.toml",
+            "META-INF/neoforge.accesstransformer.cfg",
+            "META-INF/forge.accesstransformer.cfg",
+            "pack.legacy.mcmeta",
+            "pack.modern.mcmeta"
+        )
+    }
+
+}
+// Register artifacts for the central collector
+val collectArtifacts =
+    extra["collectArtifacts"] as ConfigurableFileCollection
+
+collectArtifacts.from(
+    loomx.modJar.flatMap { it.archiveFile }
+)
+if (enabledFeature("sources_jar")) collectArtifacts.from(
+    loomx.modSourcesJar.flatMap { it.archiveFile }
+)

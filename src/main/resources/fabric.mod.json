@@ -1,30 +1,25 @@
 {
-	"schemaVersion": 1,
-	"id": "nolightningfire",
-	"version": "${version}",
-	"name": "No Lightning Fire",
-	"description": "Prevents lightning strikes from creating fire without changing other lightning mechanics.",
-	"authors": [
-		"Me!"
-	],
-	"contact": {
-		"sources": "https://github.com/USERNAME/NoLightningFire",
-		"issues": "https://github.com/USERNAME/NoLightningFire/issues"
-	},
-	"license": "MIT",
-	"icon": "assets/nolightningfire/icon.png",
-	"environment": "*",
-	"entrypoints": {
-		"main": [
-			"godm0d3.nolightningfire.Nolightningfire"
-		]
-	},
-	"mixins": [
-		"nolightningfire.mixins.json"
-	],
-	"depends": {
-		"fabricloader": ">=0.20.1",
-		"minecraft": "~${minecraft_version}",
-		"java": ">=25"
-	}
+  "schemaVersion": 1,
+  "id": "${id}",
+  "version": "${version}",
+  "name": "${name}",
+  "description": "${description}",
+  "authors": [
+    "${authors}"
+  ],
+  "contact": {
+    "homepage": "${homepage}",
+    "sources": "${sources}",
+    "issues": "${issues}"
+  },
+  "license": "${license}",
+  "environment": "*",
+  "icon": "icon.png",
+  "entrypoints": {"main": ["godm0d3.nolightningfire.NoLightningFireFabric"]},
+  "mixins": ["${mixin_config}"],
+  "accessWidener": "${id}.ct",
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "${minecraft}"
+  }
 }

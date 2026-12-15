@@ -1,0 +1,122 @@
+name: Runtime Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      loader:
+        type: choice
+        options: [all, fabric, forge, neoforge]
+        default: all
+        description: Mod loader
+      minecraft:
+        type: string
+        default: all
+        description: Minecraft version (all or one version, e.g. 1.21.1)
+      timeout:
+        type: number
+        default: 300
+        description: Startup timeout per server in seconds (60-600)
+      accept_eula:
+        type: boolean
+        default: false
+        description: I accept the Minecraft EULA (https://aka.ms/MinecraftEULA)
+  workflow_call:
+    inputs:
+      release_plan:
+        type: string
+        default: ''
+      release_options:
+        type: string
+        default: ''
+      accept_eula:
+        required: true
+        type: boolean
+    outputs:
+      manifest_hash:
+        value: ${{ jobs.runtime-tests.outputs.manifest_hash }}
+      bundle:
+        value: ${{ jobs.runtime-tests.outputs.bundle }}
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-tests:
+    outputs:
+      manifest_hash: ${{ steps.package.outputs.manifest_hash }}
+      bundle: ${{ steps.package.outputs.bundle }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Require explicit Minecraft EULA acceptance
+        if: ${{ !inputs.accept_eula }}
+        run: |
+          echo "::error::Minecraft EULA acceptance is required (https://aka.ms/MinecraftEULA)."
+          exit 1
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Select targets
+        env:
+          RELEASE_PLAN: ${{ inputs.release_plan }}
+          LOADER: ${{ inputs.loader || 'all' }}
+          MINECRAFT: ${{ inputs.minecraft || 'all' }}
+          START_TIMEOUT: ${{ inputs.timeout || 300 }}
+        run: python3 .github/scripts/runtime-tests.py --plan
+
+      - name: Setup Java, Gradle and Minecraft caches
+        uses: ./.github/actions/setup-minecraft
+
+      - name: Build and validate production JARs
+        run: |
+          ./gradlew buildAndCollect --build-cache --stacktrace --console=plain
+          python3 .github/scripts/validate-jars.py --stage "$RUNNER_TEMP/runtime-jars"
+
+      - name: Prepare isolated loader registry probe
+        run: |
+          mkdir "$RUNNER_TEMP/probe-classes"
+          javac --release 17 -d "$RUNNER_TEMP/probe-classes" .github/scripts/ModProbe.java
+          printf 'Premain-Class: runtimetest.ModProbe\n\n' > "$RUNNER_TEMP/probe.mf"
+          jar --create --file "$RUNNER_TEMP/mod-probe.jar" --manifest "$RUNNER_TEMP/probe.mf" -C "$RUNNER_TEMP/probe-classes" .
+
+      - name: Start selected dedicated servers sequentially
+        env:
+          ACCEPT_EULA: ${{ inputs.accept_eula }}
+        run: python3 .github/scripts/runtime-tests.py
+
+      - name: Prepare tested release files
+        id: package
+        if: inputs.release_options != ''
+        env:
+          RELEASE_OPTIONS: ${{ inputs.release_options }}
+          RELEASE_PLAN: ${{ inputs.release_plan }}
+        run: python3 .github/scripts/release.py package
+
+      - name: Keep tested production JARs and checksums
+        if: inputs.release_options != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.bundle }}
+          path: ${{ runner.temp }}/release-jars/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload failed server logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: runtime-failures
+          path: ${{ runner.temp }}/runtime-failures/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Runtime summary
+        if: always()
+        run: |
+          if [[ -s "$RUNNER_TEMP/runtime-summary.md" ]]; then
+            cat "$RUNNER_TEMP/runtime-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No servers tested. See the failed setup step." >> "$GITHUB_STEP_SUMMARY"
+          fi

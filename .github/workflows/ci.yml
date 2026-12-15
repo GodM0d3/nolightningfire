@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - ".gitignore"
+
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - ".gitignore"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build all variants
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Java, Gradle and Minecraft caches
+        uses: ./.github/actions/setup-minecraft
+
+      - name: Build all variants
+        id: compile
+        run: |
+          ./gradlew buildAndCollect \
+            --build-cache \
+            --stacktrace \
+            --console=plain
+
+      - name: Validate collected JARs
+        id: validate
+        run: |
+          args=(--summary "$RUNNER_TEMP/build-summary.md")
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            args+=(--stage "$RUNNER_TEMP/production-jars")
+          fi
+          python3 .github/scripts/validate-jars.py "${args[@]}"
+
+      - name: Analyze Gradle cache sizes
+        run: |
+          echo "=== Gradle User Home ==="
+          du -h --max-depth=1 ~/.gradle | sort -hr
+
+          echo "=== Gradle Caches ==="
+          du -h --max-depth=1 ~/.gradle/caches | sort -hr
+
+          echo "=== Project Gradle Cache ==="
+          du -h --max-depth=2 .gradle | sort -hr | sed -n '1,40p'
+
+          echo "=== Largest Gradle Cache Directories ==="
+          du -h --max-depth=3 ~/.gradle/caches | sort -hr | sed -n '1,50p'
+
+      - name: Upload production JARs
+        id: upload
+        if: success() && github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-jars
+          path: ${{ runner.temp }}/production-jars/*.jar
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Build summary
+        if: always()
+        env:
+          BUILD_RESULT: ${{ steps.compile.outcome }}
+          VALIDATION_RESULT: ${{ steps.validate.outcome }}
+          UPLOAD_RESULT: ${{ steps.upload.outcome }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          {
+            echo "## Minecraft build"
+            echo "Gradle: $BUILD_RESULT · Validation: $VALIDATION_RESULT · Upload: $UPLOAD_RESULT"
+            echo
+            if [[ -s "$RUNNER_TEMP/build-summary.md" ]]; then
+              cat "$RUNNER_TEMP/build-summary.md"
+            else
+              echo "No validation report available. See the job log."
+            fi
+            if [[ "$UPLOAD_RESULT" == "success" ]]; then
+              echo
+              echo "[Download production JARs]($ARTIFACT_URL) · 7 days"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

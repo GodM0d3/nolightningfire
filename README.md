@@ -13,14 +13,12 @@ A lightweight Fabric mod that prevents lightning strikes from starting fires in 
 
 ## Compatibility
 
-| Requirement | Version |
-|---|---|
-| Minecraft | 26.3 |
-| Mod Loader | Fabric |
-| Java | 25 or newer |
+| Requirement | Version                                  |
+| ----------- | ---------------------------------------- |
+| Minecraft   | 26.3                                     |
+| Mod Loader  | Fabric                                   |
+| Java        | 25 or newer                              |
 | Environment | Client (singleplayer) / Dedicated Server |
-
-
 
 ## License
 

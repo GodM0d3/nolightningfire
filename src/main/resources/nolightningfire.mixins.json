@@ -1,14 +1,13 @@
 {
-	"required": true,
-	"package": "godm0d3.nolightningfire.mixin",
-	"compatibilityLevel": "JAVA_25",
-	"mixins": [
-		"LightningBoltMixin"
-	],
-	"injectors": {
-		"defaultRequire": 1
-	},
-	"overwrites": {
-		"requireAnnotations": true
-	}
+  "required": true,
+  "package": "godm0d3.nolightningfire.mixin",
+  "minVersion": "0.8.5",
+  "compatibilityLevel": "${java}",
+  "refmap": "${refmap}",
+  "mixins": [
+    "LightningBoltMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

@@ -1,0 +1,29 @@
+license = "${license}"
+issueTrackerURL = "${issues}"
+
+modLoader = "javafml"
+loaderVersion = "${loader}"
+
+[[mods]]
+modId = "${id}"
+displayName = "${name}"
+version = "${version}"
+authors = "${authors}"
+description = '''${description}'''
+displayURL = "${homepage}"
+
+logoFile = "icon.png"
+
+[[dependencies.${id}]]
+modId = "forge"
+mandatory = true
+versionRange = "${forge}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${id}]]
+modId = "minecraft"
+mandatory = true
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "BOTH"

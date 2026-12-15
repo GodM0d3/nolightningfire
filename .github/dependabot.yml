@@ -1,0 +1,38 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+
+  - package-ecosystem: "gradle"
+    directory: "/"
+
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+
+    allow:
+      - dependency-name: "gradle-wrapper"
+      - dependency-name: "dev.kikugie.stonecutter"
+      - dependency-name: "net.fabricmc.fabric-loom"
+      - dependency-name: "net.minecraftforge.gradle"
+      - dependency-name: "net.neoforged.moddev"
+
+    groups:
+      gradle-build-tools:
+        patterns:
+          - "*"
+
+    commit-message:
+      prefix: "build"

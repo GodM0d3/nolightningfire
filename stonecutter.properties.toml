@@ -47,12 +47,12 @@ sources_jar = false
 enabled = true
 
 [publishing.modrinth]
-enabled = false
-project_id = ""
+enabled = true
+project_id = "CqKc8HZn"
 
 [publishing.curseforge]
-enabled = false
-project_id = ""
+enabled = true
+project_id = "1801522"
 
 [publishing.maven]
 enabled = false

@@ -40,5 +40,12 @@ as repository secrets and upload credentials in the `release` environment.
 | Platform | Read | Upload |
 | --- | --- | --- |
 | Modrinth | `MODRINTH_READ_TOKEN` for private projects | `MODRINTH_TOKEN` |
-| CurseForge | `CURSEFORGE_API_KEY` | `CURSEFORGE_TOKEN` |
+| CurseForge | `CURSEFORGE_API_KEY` for checking existing files | `CURSEFORGE_TOKEN` |
+
+To publish to CurseForge with only the upload token, enable both `publish_curseforge`
+and `curseforge_upload_selected` in **Actions → Release**. Use `minecraft` and
+`loader` to select the variants to upload. Start with `dry_run` to check the plan.
+This option skips the CurseForge inventory and attempts to upload every selected
+variant. After a partial upload, check CurseForge and select only the remaining
+variants before running again.
 | External Maven | `MAVEN_READ_USER`, `MAVEN_READ_PASSWORD` if private | `MAVEN_USERNAME`, `MAVEN_PASSWORD` |

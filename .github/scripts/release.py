@@ -26,6 +26,7 @@ MOD = CONFIG["mod"]
 VERSION = MOD["version"]
 CHANNEL = OPTIONS["channel"]
 DRY = OPTIONS["dry_run"]
+CURSEFORGE_UPLOAD_SELECTED = OPTIONS.get("curseforge_upload_selected", False)
 DESTINATIONS = [
     d
     for d in ("github", "modrinth", "curseforge", "maven")
@@ -77,6 +78,8 @@ def validate():
         "Invalid mod.version",
     )
     require(DESTINATIONS, "Select at least one destination")
+    require(not CURSEFORGE_UPLOAD_SELECTED or "curseforge" in DESTINATIONS,
+            "Select publish_curseforge to upload selected CurseForge variants")
     if not DRY:
         require(ENV["GITHUB_REF"] == "refs/heads/main", "Publishing requires main")
         require(OPTIONS["confirm_version"] == VERSION, "Confirm mod.version exactly")
@@ -235,7 +238,7 @@ def inventory():
         elif dest == "modrinth":
             found = modrinth_files(items)
         elif dest == "curseforge":
-            found = curseforge_files()
+            found = {} if CURSEFORGE_UPLOAD_SELECTED else curseforge_files()
         else:
             found = maven_inventory(items)
         uploads[dest] = [name for name, path, *_ in items if path.name not in found]
@@ -252,6 +255,8 @@ def inventory():
 def plan():
     data = inventory()
     summary(f"## {TAG} · {OPTIONS['mode']}\n")
+    if CURSEFORGE_UPLOAD_SELECTED:
+        summary("CurseForge will upload every selected variant without checking for duplicates.\n")
     summary("| Variant | " + " | ".join(DESTINATIONS) + " | Server test |")
     summary("|---" * (len(DESTINATIONS) + 2) + "|")
     for name, *_ in variants():

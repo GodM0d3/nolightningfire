@@ -95,6 +95,10 @@ deps.fabric_api = "0.102.0+1.21.1"
 mod.mc_compat = "[1.21.1]"
 deps.neo_loader = "21.1.1"
 
+[forge."1.21.1"]
+mod.mc_compat = "[1.21.1]"
+mod.pack_format = 34
+deps.forge_loader = "52.1.20"
 
 # Minecraft 1.21.11
 
@@ -111,6 +115,11 @@ deps.fabric_api = "0.139.4+1.21.11"
 mod.mc_compat = "[1.21.11]"
 deps.neo_loader = "21.11.42"
 
+[forge."1.21.11"]
+mod.mc_compat = "[1.21.11]"
+mod.pack_format = 75
+deps.forge_loader = "61.2.4"
+
 
 # Minecraft 26.2
 
@@ -126,6 +135,12 @@ deps.fabric_api = "0.152.1+26.2"
 [neoforge."26.2"]
 mod.mc_compat = "[26.2, 26.3)"
 deps.neo_loader = "26.2.0.57"
+
+[forge."26.2"]
+mod.mc_compat = "[26.2]"
+mod.pack_format = 88
+deps.forge_loader = "65.1.4"
+mixin.java = 21
 
 
 # Minecraft 26.3
